@@ -1,0 +1,75 @@
+#browse-view:has(.batch-toolbar) { scroll-padding-block-start: 68px; }
+.batch-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: 0 5px 13px #0003;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 14px;
+  margin: 14px 0;
+  padding: 9px 12px;
+  min-width: 0;
+  border: 1px solid #ffffff13;
+  border-radius: 10px;
+  background: #211f23;
+}
+.batch-select-all, .batch-select-all label, .batch-tick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.batch-select-all { min-height: 32px; font-size: 13px; font-weight: 600; }
+.batch-count { color: #aaa4ad; white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+.batch-commands { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.batch-commands button { display: inline-flex; gap: 6px; align-items: center; justify-content: center; white-space: nowrap; }
+.batch-commands .secondary, .batch-commands .batch-done, .batch-commands .batch-remove {
+  border-radius: 7px;
+  min-height: 31px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.batch-commands .batch-remove { color: #ffa3b2; background: #ec527014; border: 1px solid #ea708a24; }
+.batch-commands .batch-remove:enabled:hover { background: #bc506632; }
+.batch-commands .batch-done { color: #f9a2b2; background: transparent; border: 1px solid transparent; }
+.batch-commands .batch-done:enabled:hover { background: #ffffff0f; }
+.batch-commands button:disabled { opacity: .42; }
+.batch-tick { width: 100%; min-height: 34px; padding: 0; }
+.batch-toolbar input[type="checkbox"], .batch-tick input[type="checkbox"] {
+  width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--accent);
+}
+.track-row.is-selecting { cursor: pointer; }
+.track-row.is-selecting:hover { background-color: #ffffff08; }
+.track-row.is-selecting.is-selected { background-color: #ff648419; box-shadow: inset 2px 0 #ed6986; }
+.track-row.is-selecting.is-selected:hover { background-color: #ff648424; }
+.batch-toolbar button:focus-visible, .batch-toolbar input:focus-visible, .batch-tick input:focus-visible,
+.batch-confirm button:focus-visible { outline: 2px solid #ffacbd; outline-offset: 2px; }
+dialog.sfp-dialog.batch-confirm {
+  width: min(376px, calc(100vw - 32px)); max-width: none; max-height: min(85dvh, 560px);
+  margin: auto; padding: 0; overflow: auto; border: 1px solid #494249; border-radius: 16px; color: var(--ink);
+  background: #242125; box-shadow: 0 24px 75px #0009;
+}
+.batch-confirm::backdrop { background: #09080aa6; backdrop-filter: blur(6px); }
+.batch-confirm-body { padding: 24px; }
+.batch-confirm-symbol {
+  display: grid; place-items: center; width: 43px; height: 43px; border-radius: 12px;
+  color: #ffa4b7; background: #52303b;
+}
+dialog.batch-confirm h2 { margin: 15px 0 7px; font-size: 20px; line-height: 1.35; letter-spacing: -.025em; }
+.batch-confirm p { margin: 0; color: #bfb4bd; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+.batch-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 23px; }
+dialog.batch-confirm .batch-confirm-actions button { padding: 8px 15px; min-height: 34px; border-radius: 7px; font-size: 13px; font-weight: 600; }
+dialog.batch-confirm .batch-cancel { color: #ece5ea; background: #3b353b; }
+dialog.batch-confirm .batch-confirm-submit { background: #ff718f; color: #291219; }
+dialog.batch-confirm .batch-confirm-actions button:hover { filter: brightness(1.1); }
+@media (max-width: 580px) {
+  #browse-view:has(.batch-toolbar) { scroll-padding-block-start: 98px; }
+  .batch-toolbar { gap: 6px 12px; padding: 8px 10px; }
+  .batch-commands { width: 100%; margin-inline-start: 0; }
+  .batch-commands .batch-done { margin-inline-start: auto; }
+}

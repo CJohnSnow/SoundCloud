@@ -1,0 +1,54 @@
+#workspace {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#toolbar { flex: none; }
+#view-stack {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.view-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #38373c transparent;
+}
+.page-content { padding: 0 var(--pad) 30px; outline: none; }
+#browse-view {
+  transition: opacity 300ms ease, transform 430ms cubic-bezier(.22,.68,.15,1);
+}
+#view-stack.song-open #browse-view {
+  opacity: .45;
+  transform: translateY(-12px);
+}
+#song-sheet {
+  z-index: 2;
+  background: var(--base);
+  visibility: hidden;
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 340ms cubic-bezier(.44,.02,.67,.66),
+              opacity 300ms ease-in, visibility 0s linear 340ms;
+}
+#view-stack.song-open #song-sheet {
+  visibility: visible;
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+  transition: transform 460ms cubic-bezier(.2,.77,.17,1),
+              opacity 360ms ease-out, visibility 0s;
+}
+.view-snapshot, .hero-snapshot { pointer-events: none; }
+.hero-stage { position: relative; isolation: isolate; }
+.hero-stage .hero-snapshot { position: absolute; inset: 0; width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  #view-stack :is(#browse-view, #song-sheet),
+  #view-stack.song-open :is(#browse-view, #song-sheet) { transform: none; transition: none; }
+}

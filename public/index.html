@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#141416" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>声场 Soundfield</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/player.css" />
+    <link rel="stylesheet" href="/importer.css" />
+    <link rel="stylesheet" href="/lyrics.css" />
+    <link rel="stylesheet" href="/views.css" />
+    <link rel="stylesheet" href="/motion.css" />
+    <link rel="stylesheet" href="/batch.css" />
+  </head>
+  <body>
+    <div id="shell">
+      <aside id="sidebar" aria-label="侧边栏">
+        <a class="brand" href="#home" aria-label="声场首页"
+          ><span class="brand-mark" aria-hidden="true"
+            ><i></i><i></i><i></i><i></i><i></i></span
+          ><span class="brand-name">声场<small>SOUNDFIELD</small></span></a
+        >
+        <div id="side-nav"></div>
+        <div class="side-bottom" id="library-status"></div>
+      </aside>
+      <div id="workspace">
+        <header id="toolbar">
+          <div class="page-heading">
+            <button
+              id="mobile-menu"
+              class="icon-button"
+              aria-label="打开侧边栏"
+            ></button>
+            <button id="detail-back" class="icon-button" aria-label="收起歌曲详情" title="收起歌曲详情" aria-controls="song-sheet" hidden></button>
+            <h1 id="page-title">发现音乐</h1>
+          </div>
+          <div class="toolbar-actions">
+            <label class="search-box"
+              ><span id="search-icon"></span
+              ><input
+                type="search"
+                id="search"
+                maxlength="120"
+                placeholder="搜索在线曲库和资料库"
+                autocomplete="off"
+                aria-label="搜索在线曲库和资料库"
+              /><kbd>⌘ K</kbd></label
+            ><button class="import-button" data-action="import"></button>
+          </div>
+        </header>
+        <div id="view-stack">
+          <div id="browse-view" class="view-scroll"><main id="main" class="page-content" tabindex="-1"></main></div>
+          <div id="song-sheet" class="view-scroll" inert aria-hidden="true">
+            <main id="song-content" class="page-content" tabindex="-1" aria-label="歌曲详情与歌词"></main>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button id="scrim" aria-label="收起侧边栏" hidden></button>
+    <footer id="player" aria-label="音乐播放器"></footer>
+    <aside id="queue-panel" hidden></aside>
+    <audio id="audio" preload="metadata"></audio>
+    <dialog id="import-dialog"></dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/app.mjs"></script>
+  </body>
+</html>

@@ -1,0 +1,82 @@
+:root {
+  --sf-motion-ease: cubic-bezier(.2, .75, .25, 1);
+  --sf-control-time: 140ms;
+  --sf-sheet-time: 190ms;
+}
+dialog:is(.sf-import, .sfp-dialog) {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--sf-sheet-time) ease, transform var(--sf-sheet-time) var(--sf-motion-ease);
+}
+dialog:is(.sf-import, .sfp-dialog)::backdrop {
+  opacity: 1;
+  transition: opacity var(--sf-sheet-time) ease;
+}
+dialog:is(.sf-import, .sfp-dialog)[data-dismissing] {
+  opacity: 0;
+  transform: translateY(6px) scale(.987);
+  transition-duration: 140ms;
+  pointer-events: none;
+}
+dialog:is(.sf-import, .sfp-dialog)[data-dismissing]::backdrop {
+  opacity: 0;
+  transition-duration: 140ms;
+}
+#queue-panel.pf-panel {
+  opacity: 1;
+  transform-origin: bottom right;
+  transform: none;
+  transition: opacity 160ms ease, transform 190ms var(--sf-motion-ease), display 190ms allow-discrete;
+}
+#queue-panel.pf-panel[hidden] {
+  opacity: 0;
+  transform: translateY(8px) scale(.985);
+  pointer-events: none;
+}
+@starting-style {
+  dialog:is(.sf-import, .sfp-dialog)[open] { opacity: 0; transform: translateY(9px) scale(.98); }
+  dialog:is(.sf-import, .sfp-dialog)[open]::backdrop { opacity: 0; }
+  #queue-panel.pf-panel:not([hidden]) { opacity: 0; transform: translateY(8px) scale(.985); }
+}
+
+@media (max-width: 760px) {
+  #sidebar {
+    visibility: hidden;
+    transition: transform 220ms var(--sf-motion-ease), visibility 220ms;
+  }
+  .sidebar-open #sidebar { visibility: visible; }
+  #scrim {
+    opacity: 1;
+    transition: opacity 170ms ease, display 170ms allow-discrete;
+  }
+  #scrim[hidden] { opacity: 0; pointer-events: none; }
+  @starting-style { #scrim:not([hidden]) { opacity: 0; } }
+}
+
+:is(.primary, .secondary, .import-button, .icon-button, .like, .add-to-playlist,
+    .tile-play, .hero-open, .sfp-dialog button, .sf-import button) {
+  transition: background-color var(--sf-control-time) ease, color var(--sf-control-time) ease,
+    scale var(--sf-control-time) var(--sf-motion-ease);
+}
+:is(.primary, .secondary, .import-button, .icon-button, .like, .add-to-playlist,
+    .tile-play, .hero-open, .sfp-dialog button, .sf-import button):enabled:active { scale: .96; }
+.track-row, .pf-queue-row { transition: background-color 160ms ease; }
+.track-text b, .track-no { transition: color 160ms ease; }
+.track-row.is-current { background-color: #ff688006; }
+.like svg, #player .pf-favorite svg {
+  transform-origin: center;
+  transition: scale 200ms var(--sf-motion-ease), color 160ms ease;
+}
+.like.liked svg, #player .pf-favorite[aria-pressed="true"] svg { scale: 1.095; }
+
+@media (prefers-reduced-motion: reduce) {
+  dialog:is(.sf-import, .sfp-dialog), dialog:is(.sf-import, .sfp-dialog)::backdrop,
+  dialog:is(.sf-import, .sfp-dialog)[data-dismissing],
+  #queue-panel.pf-panel, #scrim, #sidebar, #toast,
+  .track-row, .track-text b, .track-no, .pf-queue-row, .tile img,
+  .nav-link, .like svg, #player .pf-favorite svg, .sf-import textarea,
+  :is(.primary, .secondary, .import-button, .icon-button, .like, .add-to-playlist,
+      .tile-play, .hero-open, .sfp-dialog button, .sf-import button) { transition: none !important; }
+  :is(.primary, .secondary, .import-button, .icon-button, .like, .add-to-playlist,
+      .tile-play, .hero-open, .sfp-dialog button, .sf-import button):enabled:active { scale: 1; }
+}

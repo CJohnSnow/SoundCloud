@@ -1,0 +1,135 @@
+dialog.sf-import {
+  --sfi-accent: #fa526f;
+  position: fixed;
+  inset: 0;
+  width: min(438px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(86vh, 700px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: #f4f1f2;
+  color-scheme: dark;
+  background: #222124;
+  border: 1px solid #464146;
+  border-radius: 21px;
+  box-shadow: 0 25px 80px #0008, 0 2px 12px #0004;
+  text-align: left;
+  font-family: inherit;
+}
+.sf-import::backdrop { background: rgba(9, 8, 10, .67); backdrop-filter: blur(6px); }
+.sf-import [hidden] { display: none !important; }
+.sf-import * { box-sizing: border-box; }
+.sf-import button, .sf-import textarea { font-family: inherit; }
+.sf-import button { cursor: pointer; }
+.sf-import button:focus-visible { outline: 2px solid #ff9cab; outline-offset: 3px; }
+.sf-import .sfi-sheet { position: relative; padding: 29px 29px 21px; }
+.sf-import .sfi-dismiss {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: #c3bec3;
+  background: #39363b;
+  border: 0;
+  border-radius: 50%;
+}
+.sf-import .sfi-dismiss:hover { color: white; background: #4b464b; }
+.sf-import .sfi-symbol {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 15px;
+  color: #ff8497;
+  background: #412d34;
+  border-radius: 14px;
+}
+.sf-import h2 { margin: 0 0 6px; font-size: 23px; line-height: 1.35; font-weight: 680; letter-spacing: -.05em; }
+.sf-import .sfi-description { margin: 0; color: #b5b0b4; font-size: 13px; line-height: 1.65; }
+.sf-import .sfi-form, .sf-import .sfi-local-panel { margin-top: 23px; }
+.sf-import label { display: block; margin-bottom: 9px; color: #e4dfe2; font-size: 12px; line-height: 1.4; font-weight: 600; }
+.sf-import textarea {
+  display: block;
+  width: 100%;
+  min-height: 83px;
+  resize: vertical;
+  padding: 11px 13px;
+  border: 1px solid #4a454b;
+  border-radius: 10px;
+  background: #1a191c;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  outline: none;
+  transition: border-color .15s;
+}
+.sf-import textarea::placeholder { color: #8d878e; }
+.sf-import textarea:focus { border-color: #d26b7e; box-shadow: 0 0 0 2px #fa526f18; }
+.sf-import textarea[aria-invalid="true"] { border-color: var(--sfi-accent); }
+.sf-import .sfi-providers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 9px 0 19px; }
+.sf-import [data-source] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid #484449;
+  border-radius: 5px;
+  color: #bbb5ba;
+  font-size: 10px;
+  line-height: 1.3;
+}
+.sf-import [data-source] i { width: 5px; height: 5px; border-radius: 50%; background: #de646c; }
+.sf-import [data-source="qq"] i { background: #56bd90; }
+.sf-import .sfi-detected { border-color: #807177; background: #393136; color: #f0e7e9; }
+.sf-import .sfi-detection { margin-inline-start: auto; color: #b6a9ae; font-size: 11px; }
+.sf-import .sfi-hint { display: flex; gap: 7px; margin: 0 0 15px; align-items: flex-start; color: #b6aeb5; font-size: 11px; line-height: 1.6; }
+.sf-import .sfi-hint svg { flex: none; margin-top: 1px; }
+.sf-import .sfi-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 39px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: var(--sfi-accent);
+  color: #191215;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 700;
+}
+.sf-import .sfi-primary > span { display: flex; align-items: center; }
+.sf-import .sfi-primary:hover:enabled { background: #ff728b; }
+.sf-import .sfi-primary:disabled { background: #663842; color: #c4aab0; cursor: default; }
+.sf-import .sfi-bottom { display: flex; justify-content: center; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #39353a; }
+.sf-import .sfi-bottom button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  padding: 4px 8px;
+  color: #d2c9ce;
+  background: none;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sf-import .sfi-bottom button:hover { color: #fff; }
+.sf-import .sfi-local-panel .sfi-choose { margin-top: 14px; }
+.sf-import .sfi-finish { margin-top: 8px; }
+.sf-import .sfi-work { margin: 0 0 6px; color: #ddd7da; overflow-wrap: anywhere; font-size: 12px; line-height: 1.6; }
+.sf-import progress { display: block; width: 100%; height: 5px; margin: 9px 0 20px; border: 0; border-radius: 4px; overflow: hidden; accent-color: var(--sfi-accent); }
+.sf-import progress::-webkit-progress-bar { background: #494449; }
+.sf-import progress::-webkit-progress-value { background: var(--sfi-accent); }
+.sf-import .sfi-error, .sf-import .sfi-errors { margin: 0 0 12px; color: #ff9cac; font-size: 12px; line-height: 1.5; }
+.sf-import .sfi-errors { max-height: 125px; overflow: auto; padding-inline-start: 15px; overflow-wrap: anywhere; }
+@media (max-width: 460px) {
+  .sf-import .sfi-sheet { padding: 23px 19px 16px; }
+}

@@ -1,0 +1,92 @@
+dialog.sfp-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(432px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(calc(100dvh - 32px), 620px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #474248;
+  border-radius: 20px;
+  color: #f7f3f5;
+  color-scheme: dark;
+  background: #222124;
+  box-shadow: 0 24px 75px #0009;
+  font-family: inherit;
+}
+.sfp-dialog::backdrop { background: #09080aa6; backdrop-filter: blur(6px); }
+.sfp-dialog [hidden] { display: none !important; }
+.sfp-dialog button, .sfp-dialog input { font: inherit; }
+.sfp-dialog button { display: inline-flex; align-items: center; justify-content: center; border: 0; cursor: pointer; }
+.sfp-dialog button:focus-visible, .sfp-dialog input:focus-visible { outline: 2px solid #ff9aaa; outline-offset: 2px; }
+.sfp-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: min(calc(100dvh - 35px), 617px);
+  padding: 24px;
+}
+.sfp-dialog .sfp-close {
+  position: absolute; right: 15px; top: 15px; width: 29px; height: 29px;
+  border-radius: 50%; color: #c9c3c8; background: #39363b;
+}
+.sfp-dialog h2 { margin: 0 28px 5px 0; font-size: 22px; line-height: 1.35; letter-spacing: -.035em; }
+.sfp-sheet > :not(.sfp-browse) { flex: none; }
+#sfp-title:focus { outline: none; }
+.sfp-track {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  margin: 0; color: #c0b7bf; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.sfp-browse, .sfp-form { margin-top: 19px; }
+.sfp-browse { display: flex; flex-direction: column; min-height: 0; }
+.sfp-list {
+  min-height: 0; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  border: 1px solid #ffffff10; border-radius: 12px; background: #ffffff04;
+}
+.sfp-row { position: relative; }
+.sfp-row + .sfp-row::before {
+  content: ""; position: absolute; inset: 0 12px auto 58px; height: 1px; background: #ffffff0e; pointer-events: none;
+}
+.sfp-dialog .sfp-destination, .sfp-member {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  width: 100%; min-height: 62px; padding: 10px 12px; color: #f0e9ec; text-align: left;
+}
+.sfp-dialog .sfp-destination { border-radius: 9px; background: transparent; }
+.sfp-dialog .sfp-destination:hover { background: #ffffff08; }
+.sfp-dialog .sfp-list button:focus-visible { outline: 2px solid #ffa6b5; outline-offset: -3px; }
+.sfp-art { display: grid; flex-shrink: 0; width: 36px; height: 36px; place-items: center; border-radius: 7px; color: #e195a3; background: #49323c; }
+.sfp-label { display: grid; gap: 4px; min-width: 0; }
+.sfp-label b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.sfp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; }
+.sfp-meta small, .sfp-included, .sfp-remaining { color: #b5acb4; font-size: 11px; line-height: 1.4; white-space: nowrap; }
+.sfp-included { display: inline-flex; align-items: center; gap: 3px; color: #e7abb7; }
+.sfp-plus {
+  display: grid; place-items: center; width: 28px; height: 28px; margin-inline: 6px;
+  border-radius: 50%; background: #ff739315; color: #ff91a4;
+}
+.sfp-dialog .sfp-remove {
+  min-width: 40px; min-height: 28px; padding: 4px 7px; border-radius: 7px;
+  background: #ffffff0a; color: #cec6cd; font-size: 11px; white-space: nowrap;
+}
+.sfp-dialog .sfp-remove:hover { color: #ff92a6; background: #413138; }
+.sfp-dialog .sfp-new {
+  flex: none; width: 100%; padding: 10px; gap: 8px; margin-top: 14px; border-radius: 8px;
+  background: #3a2931; color: #ff91a4; font-size: 13px; font-weight: 600;
+}
+.sfp-empty { margin: 0; padding: 15px; color: #b4aab0; font-size: 13px; line-height: 1.6; }
+.sfp-form label { display: block; margin-bottom: 9px; color: #d6cdd1; font-size: 12px; }
+.sfp-form input {
+  display: block; width: 100%; box-sizing: border-box; border: 1px solid #4c454d; border-radius: 8px;
+  padding: 10px 12px; background: #19181b; color: #f7eff3; font-size: 14px;
+}
+.sfp-form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.sfp-dialog .sfp-back { margin-right: auto; gap: 2px; color: #d0bdc4; font-size: 12px; background: none; }
+.sfp-dialog .sfp-submit { border-radius: 8px; background: #fa526f; color: #20151a; padding: 8px 13px; font-size: 13px; font-weight: 650; }
+.sfp-dialog .sfp-submit:disabled { opacity: .42; cursor: default; }
+.sfp-dialog[aria-busy] .sfp-browse, .sfp-dialog[aria-busy] .sfp-form { opacity: .6; pointer-events: none; }
+.sfp-error { margin: 12px 0 0; color: #ffa0af; font-size: 12px; line-height: 1.5; }
+@media (max-height: 430px), (max-width: 380px) {
+  .sfp-sheet { padding: 18px; }
+  .sfp-browse, .sfp-form { margin-top: 13px; }
+}
