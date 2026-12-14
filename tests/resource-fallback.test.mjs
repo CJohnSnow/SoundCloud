@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { saveAudio } from "../server/audio-file.mjs";
 import { cacheFromSources } from "../server/resources.mjs";
 
 const song = { id: "qq-7", title: "示例", artist: "艺人" };
@@ -8,6 +12,23 @@ const fails = (name, error) => ({
   cache: async () => {
     throw error;
   },
+});
+
+test("检测到实际录音时长不符时丢弃临时下载", {
+  skip: !["darwin", "win32"].includes(process.platform),
+}, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "soundfield-time-check-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const recording = await readFile(new URL("../public/music/studio-0.m4a", import.meta.url));
+  const url = "https://example.com/sample";
+  await assert.rejects(
+    saveAudio(url, url, { ...song, duration: 240 }, dir, {
+      allowedMedia: () => true,
+      fetchImpl: async () => new Response(recording),
+    }),
+    /音源时长与歌单不符/,
+  );
+  assert.deepEqual(await readdir(dir), []);
 });
 
 test("前一个音源返回片段后，继续缓存下一来源的完整音频并记录来源", async () => {

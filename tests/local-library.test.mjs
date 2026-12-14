@@ -2,14 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
 
 test("关联本地文件后保留歌单信息，重启后可以按字节范围读取音频", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "soundfield-library-test-"));
+  const temporary = await mkdtemp(join(tmpdir(), "soundfield-library-test-"));
+  const parent = join(temporary, "音乐资料 [test]");
+  const dir = join(parent, "Soundfield");
+  await mkdir(dir, { recursive: true });
   const id = "netease-12";
   const track = {
     id,
@@ -33,14 +36,19 @@ test("关联本地文件后保留歌单信息，重启后可以按字节范围�
   }
   t.after(async () => {
     await stop();
-    await rm(dir, { recursive: true, force: true });
+    await rm(temporary, { recursive: true, force: true });
   });
   async function start() {
     server = spawn(
       process.execPath,
       [fileURLToPath(new URL("../server/index.mjs", import.meta.url))],
       {
-        env: { ...process.env, SOUNDFIELD_DATA: dir, PORT: "0" },
+        env: {
+          ...process.env,
+          SOUNDFIELD_DATA: process.platform === "win32" ? "" : dir,
+          LOCALAPPDATA: parent,
+          PORT: "0",
+        },
         stdio: ["ignore", "pipe", "inherit"],
       },
     );
@@ -58,16 +66,22 @@ test("关联本地文件后保留歌单信息，重启后可以按字节范围�
   const bytes = await readFile(
     new URL("../public/music/studio-0.m4a", import.meta.url),
   );
-  const endpoint = url + "/api/local?name=sample.m4a&duration=97&track=" + id;
+  const hint = ["darwin", "win32"].includes(process.platform) ? 12 : 97;
+  const endpoint = url + "/api/local?name=sample.m4a&duration=" + hint + "&track=" + id;
   const options = {
     method: "POST",
     headers: { "x-soundfield": "1" },
     body: bytes,
   };
+  assert.equal((await fetch(endpoint, { ...options, body: "invalid audio" })).status, 400);
+  assert.deepEqual(await readdir(join(dir, "Audio")), []);
   assert.equal((await fetch(endpoint, options)).status, 201);
   assert.equal((await fetch(endpoint, options)).status, 409);
   assert.equal((await readdir(join(dir, "Audio"))).length, 1);
   await stop();
+  const stored = JSON.parse(await readFile(join(dir, "library.json"), "utf8"));
+  stored.tracks[id].path = "C:\\previous-library\\Audio\\" + stored.tracks[id].path;
+  await writeFile(join(dir, "library.json"), JSON.stringify(stored));
   const restarted = await start();
   const { tracks } = await fetch(restarted + "/api/library").then((r) =>
     r.json(),
@@ -77,6 +91,7 @@ test("关联本地文件后保留歌单信息，重启后可以按字节范围�
   assert.equal(tracks[0].artist, track.artist);
   assert.equal(tracks[0].status, "ready");
   assert.equal(tracks[0].linked, true);
+  assert.equal(tracks[0].duration, 97);
   const audio = await fetch(restarted + tracks[0].audio, {
     headers: { Range: "bytes=128-511" },
   });

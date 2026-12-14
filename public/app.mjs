@@ -4,7 +4,7 @@ import { createPlayer } from "./player.mjs";
 import { createImporter } from "./importer.mjs";
 import { createLyricsPage } from "./lyrics.mjs";
 import { createPlaylistPicker } from "./playlist-picker.mjs";
-import { confirmBatchRemoval } from "./batch-confirm.mjs";
+import { confirmBatchRemoval, confirmCacheDeletion } from "./batch-confirm.mjs";
 
 const $ = (s) => document.querySelector(s),
   main = $("#main"),
@@ -41,6 +41,9 @@ function fadeBrowsePage() {
   fadeOutAndRemove(previous);
   fadeIn(main);
 }
+const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform || navigator.platform);
+$(".search-box kbd").textContent = isMac ? "⌘ K" : "Ctrl K";
+search.setAttribute("aria-keyshortcuts", isMac ? "Meta+K" : "Control+K");
 const escape = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -63,6 +66,7 @@ const labels = {
 };
 const statuses = {
   ready: "已缓存",
+  uncached: "未缓存",
   matching: "正在匹配",
   queued: "等待匹配",
   failed: "匹配失败",
@@ -605,20 +609,21 @@ function rows(ids, withStatus = false, showSource = false) {
         '<div class="cache-state"><span class="status-pill ' +
         escape(t.status) +
         '">' +
-        (t.source === "local" || t.linked
-          ? "本地文件"
-          : t.source === "studio"
-            ? "内置音频"
-            : statuses[t.status] || "待匹配") +
+        (t.source === "studio" ? "内置音频" :
+          t.status === "uncached" && t.source === "local" ? "待关联文件" :
+          t.status === "ready" && (t.source === "local" || t.linked) ? "本地文件" :
+          statuses[t.status] || "待匹配") +
         (provider ? " · " + escape(provider) : "") +
         "</span>" +
-        (failed && t.source !== "local"
-          ? '<button class="text-button" data-retry="' +
-            e +
-            '">重试</button><button class="text-button" data-link-file="' +
-            e +
-            '">关联文件</button>'
-          : "") +
+        (!selection && t.status === "ready" && t.audio?.startsWith("/audio/")
+          ? '<div class="cache-file-actions"><button class="text-button" data-reveal-cache="' + e +
+            '">在文件夹中显示</button><button class="text-button cache-delete" data-delete-cache="' + e +
+            '">删除本地缓存</button></div>' : "") +
+        (!selection && (failed || t.status === "uncached")
+          ? '<div class="cache-file-actions">' +
+            (t.source !== "local" ? '<button class="text-button" data-retry="' + e + '">' +
+              (failed ? "重试" : "重新缓存") + '</button>' : '') +
+            '<button class="text-button" data-link-file="' + e + '">关联文件</button></div>' : "") +
         (attempts ||
           (failed
             ? '<p class="track-issue" title="' +
@@ -811,7 +816,7 @@ function render() {
       break;
     case "local": {
       const ids = [
-        ...lib.tracks.filter((t) => t.status === "ready").reverse(),
+        ...lib.tracks.filter(t => t.status === "ready" || (t.source === "local" && ["uncached", "failed"].includes(t.status))).reverse(),
         ...originals,
       ].map((t) => t.id);
       content = listPage(
@@ -985,6 +990,22 @@ document.addEventListener("click", async (e) => {
     if (b.dataset.play) return clickTrack(b);
     if (b.dataset.add) return picker.open(getTrack(b.dataset.add));
     if (b.dataset.like) return await favorite(b.dataset.like);
+    if (b.dataset.revealCache) {
+      await action("reveal-cache", b.dataset.revealCache);
+      return;
+    }
+    if (b.dataset.deleteCache) {
+      const id = b.dataset.deleteCache, track = getTrack(id);
+      if (!track || !await confirmCacheDeletion(track, icon)) return;
+      await action("delete-cache", id);
+      await refresh();
+      if (main.contains(document.activeElement) || document.activeElement === document.body) {
+        const row = main.querySelector('[data-row="' + CSS.escape(id) + '"]');
+        (row?.querySelector('[data-retry], [data-link-file]') || main).focus({preventScroll: true});
+      }
+      notify("已删除《" + track.title + "》的本地缓存");
+      return;
+    }
     if (b.dataset.linkFile) {
       importer.linkLocal(getTrack(b.dataset.linkFile));
       return;

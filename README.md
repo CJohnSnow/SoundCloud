@@ -1,6 +1,9 @@
 # 声场 Soundfield
 
-为 Apple Silicon Mac 制作的本地音乐播放器。双击 `dist/声场.app` 启动，运行时已包含在应用中。
+适用于 Windows x64 和 Apple Silicon Mac 的本地音乐播放器。两个版本都包含 Node.js 运行环境。
+
+- 在 **Windows 10 / 11（x64）** 上，将 `dist/Soundfield-1.5.0-windows-x64.zip` 完整解压到同一文件夹，双击其中的 `声场.exe`。应用使用本机的 Microsoft Edge 稳定版打开独立窗口。
+- 在 **macOS（Apple Silicon）** 上，双击 `dist/声场.app` 启动。
 
 ## 听歌
 
@@ -8,7 +11,7 @@
 2. 在声场右上角选择「导入歌单」并粘贴。歌单会出现在侧边栏，应用会在网易云音乐、歌曲客、酷我音乐、Internet Archive 和 Audius 之间自动切换音源，校验录音时长后缓存音频。
 3. 在歌单或「下载管理」中可查看缓存来源，展开失败曲目可看到每个来源的结果。已缓存的歌曲可断网播放。没有合适版本时，可以重试或用「关联文件」补入自己电脑里的版本。
 
-按 ⌘K 输入歌名或歌手，可以同时查找网易云音乐、QQ 音乐和自己的资料库。在线结果标明来源。点歌曲左侧的播放键，应用会匹配并缓存音源，准备好后开始播放。「本地音乐」也支持直接添加音频。
+按 Ctrl+K（Windows）或 ⌘K（macOS）输入歌名或歌手，可以同时查找网易云音乐、QQ 音乐和自己的资料库。在线结果标明来源。点歌曲左侧的播放键，应用会匹配并缓存音源，准备好后开始播放。「本地音乐」也支持直接添加音频。
 
 点击列表中的歌名、封面或底部播放器的歌词按钮，可以展开歌曲详情。点向下箭头、再点一次底部歌词按钮或按 Esc 可收起。查看另一首歌时，当前播放会继续，点详情或底栏的播放键即可切换到正在查看的歌曲。两个播放键可交替暂停和继续。
 
@@ -18,19 +21,23 @@
 
 在自建歌单、导入的歌单或「喜欢的音乐」中，点击「批量管理」，逐首勾选或点击「全选」。选择「添加到歌单」可把所选歌曲加入已有歌单或新建歌单。整理当前列表时，选择「从歌单移除」或「取消喜欢」，最后点「完成」退出批量管理。
 
-资料库位于 `~/Library/Application Support/Soundfield/`，其中的 `Audio` 文件夹存放本地副本。重新打开应用后会继续上次尚未完成的匹配队列。源站只提供网盘链接、没有同一录音版本或连接受限时，应用会显示原因。
+在「本地音乐」或「下载管理」中，点击歌曲旁的「在文件夹中显示」，即可在 macOS 访达或 Windows 文件资源管理器中选中音频文件。「删除本地缓存」会在确认后删除播放器保存的副本，保留歌单、喜欢记录和导入时的原文件。在线歌曲可以重新缓存，本地导入的歌曲可以通过「关联文件」恢复。
+
+Windows 资料库位于 `%LOCALAPPDATA%\Soundfield`，macOS 资料库位于 `~/Library/Application Support/Soundfield/`，其中的 `Audio` 文件夹存放本地副本。重新打开应用后会继续上次尚未完成的匹配队列。源站只提供网盘链接、没有同一录音版本或连接受限时，应用会显示原因。
 
 ## 运行源码
 
-需要 Node.js 22 或更新版本。项目使用 Node.js 标准库，桌面外壳使用 Swift、AppKit 和 WebKit。
+需要 Node.js 22 或更新版本。项目使用 Node.js 标准库。Windows 桌面启动器使用 Go 和 Microsoft Edge，macOS 桌面外壳使用 Swift、AppKit 和 WebKit。
 
 ```sh
 npm start
 npm test
-npm run build:mac
 ```
 
-`npm start` 会输出本地预览地址。可用环境变量 `SOUNDFIELD_DATA` 为预览指定独立资料库，`PORT` 指定端口。构建桌面应用需安装 Xcode 命令行工具，并使用只依赖 macOS 系统库的 Apple Silicon Node.js 发行版。
+`npm start` 会输出本地预览地址。可用环境变量 `SOUNDFIELD_DATA` 为预览指定独立资料库，`PORT` 指定端口。
+
+- 运行 `npm run build:win` 可生成 Windows x64 压缩包。在构建机安装 Go 1.22 或更高版本即可交叉编译。脚本会下载并校验固定版本的 Windows Node.js 运行环境，也可通过 `SOUNDFIELD_NODE_ZIP` 指定已下载的同版官方压缩包。
+- 运行 `npm run build:mac` 可构建 macOS 应用。需要 Xcode 命令行工具和只依赖 macOS 系统库的 Apple Silicon Node.js 发行版。
 
 ## 内置内容
 

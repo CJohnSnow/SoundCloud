@@ -18,6 +18,8 @@
     BlinkMacSystemFont,
     "Helvetica Neue",
     "PingFang SC",
+    "Segoe UI",
+    "Microsoft YaHei UI",
     "Microsoft YaHei",
     sans-serif;
   background: var(--base);
@@ -904,6 +906,23 @@ h1 {
   font-size: 11px;
   margin-left: 8px;
 }
+.cache-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  margin-top: 1px;
+}
+.cache-file-actions .text-button {
+  min-height: 24px;
+  margin: 0;
+  padding: 2px 0;
+  font-weight: 500;
+}
+.cache-file-actions .cache-delete { color: #b2a8b0; }
+.cache-file-actions .cache-delete:hover,
+.cache-file-actions .cache-delete:focus-visible { color: #ff98ac; }
+dialog.batch-confirm h2 { overflow-wrap: anywhere; }
 .search-status {
   display: flex;
   flex-wrap: wrap;

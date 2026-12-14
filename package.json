@@ -1,12 +1,13 @@
 {
   "name": "soundfield-player",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server/index.mjs",
     "dev": "node --watch server/index.mjs",
     "build:mac": "bash scripts/build-mac.sh",
+    "build:win": "go run ./scripts/build-windows.go",
     "test": "node --test"
   },
   "engines": { "node": ">=22" }

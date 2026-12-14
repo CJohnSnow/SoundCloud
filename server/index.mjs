@@ -1,11 +1,10 @@
 import http from "node:http";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import {
   createReadStream,
   createWriteStream,
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -20,16 +19,20 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { tracks as studioTracks } from "../public/catalog.mjs";
 import { importPlaylist } from "./playlists.mjs";
+import { readAudioDuration } from "./audio-file.mjs";
+import { deleteCache, recoverCacheRemoval } from "./delete-cache.mjs";
 import { cacheResource } from "./resources.mjs";
+import { revealCachedAudio } from "./reveal-cache.mjs";
 import { createCatalogSearch } from "./search.mjs";
 import { createLyricsService } from "./lyrics.mjs";
 import { editBatch, editPlaylist, mergeImport } from "./user-playlists.mjs";
 
-const runFile = promisify(execFile);
 const publicDir = fileURLToPath(new URL("../public/", import.meta.url));
 const dataDir =
   process.env.SOUNDFIELD_DATA ||
-  path.join(homedir(), "Library/Application Support/Soundfield");
+  (process.platform === "win32"
+    ? path.join(process.env.LOCALAPPDATA || path.join(homedir(), "AppData", "Local"), "Soundfield")
+    : path.join(homedir(), "Library/Application Support/Soundfield"));
 const cacheDir = path.join(dataDir, "Audio");
 mkdirSync(cacheDir, { recursive: true });
 const dbFile = path.join(dataDir, "library.json");
@@ -194,8 +197,10 @@ function savePlaylistTracks(tracks) {
 function localPath(t) {
   return path.join(cacheDir, path.basename(t.path));
 }
+recoverCacheRemoval(db, cacheDir);
 for (const t of Object.values(db.tracks)) {
-  if (t.path) t.path = path.basename(t.path);
+  // An older or transferred library can contain an absolute Windows or macOS path.
+  if (t.path) t.path = path.win32.basename(t.path);
   if (t.status === "ready" && (!t.path || !existsSync(localPath(t)))) {
     t.status = "failed";
     t.error = "本地音频文件已移走。";
@@ -235,9 +240,11 @@ function streamFile(req, res, file) {
     headers["Content-Range"] = "bytes " + start + "-" + end + "/" + size;
     code = 206;
   }
+  const sendBody = req.method !== "HEAD" && size > 0;
+  // An accepted range request keeps its open handle if another client deletes the file.
+  const stream = sendBody ? createReadStream(file, { fd: openSync(file, "r"), start, end }) : null;
   res.writeHead(code, { ...headers, "Content-Length": end - start + 1 });
-  if (req.method === "HEAD" || !size) return res.end();
-  const stream = createReadStream(file, { start, end });
+  if (!stream) return res.end();
   res.on("close", () => stream.destroy());
   stream.on("error", () => res.destroy());
   stream.pipe(res);
@@ -249,9 +256,9 @@ async function upload(req, url) {
   function checkTarget() {
     if (!linkId) return;
     const t = db.tracks[linkId];
-    if (!t || !["netease", "qq"].includes(t.source))
-      throw error("未找到要关联的歌单歌曲。", 404);
-    if (t.status !== "failed")
+    if (!t || !["netease", "qq", "local"].includes(t.source))
+      throw error("未找到要关联的歌曲。", 404);
+    if (!["failed", "uncached"].includes(t.status))
       throw error("这首歌曲的状态已更新，请刷新后再试。", 409);
   }
   checkTarget();
@@ -262,8 +269,8 @@ async function upload(req, url) {
   const audioKey = "local-" + randomUUID(),
     id = linkId || audioKey,
     file = path.join(cacheDir, audioKey + ext),
-    temp = file + ".part";
-  let duration = Math.max(0, Number(url.searchParams.get("duration")) || 0);
+    temp = path.join(cacheDir, "." + audioKey + ".part" + ext);
+  let duration;
   try {
     await pipeline(
       req,
@@ -279,20 +286,9 @@ async function upload(req, url) {
       createWriteStream(temp, { flags: "wx" }),
     );
     if (!bytes) throw error("音频文件为空。");
-    if (process.platform === "darwin") {
-      const info = await runFile("/usr/bin/afinfo", [temp], {
-        timeout: 12000,
-        env: { ...process.env, LC_ALL: "C" },
-      }).catch(() => {
-        throw error("无法读取音频，请选择可播放的音乐文件。");
-      });
-      const measured = Number(
-        info.stdout.match(/estimated duration:\s*([\d.]+)/i)?.[1],
-      );
-      if (!(measured > 0))
-        throw error("无法读取音频时长，请选择有效的音乐文件。");
-      duration = Math.round(measured);
-    }
+    const measured = await readAudioDuration(temp);
+    const seconds = measured ?? Number(url.searchParams.get("duration"));
+    duration = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0;
     checkTarget();
     renameSync(temp, file);
   } finally {
@@ -426,6 +422,15 @@ const server = http.createServer(async (req, res) => {
       return json(res, 201, { id: await upload(req, url) });
     if (req.method === "POST" && p === "/api/actions") {
       const { action, id, value } = await body(req);
+      if (action === "delete-cache") {
+        deleteCache(db, cacheDir, id, save);
+        return json(res, 200, { ok: true });
+      }
+      if (action === "reveal-cache") {
+        const track = typeof id === "string" && Object.hasOwn(db.tracks, id) ? db.tracks[id] : null;
+        await revealCachedAudio(cacheDir, track);
+        return json(res, 200, { ok: true });
+      }
       if (["favorite", "played", "cache"].includes(action)) {
         const track = requireTrack(id);
         if (action !== "favorite" || value) remember(track);

@@ -1,8 +1,8 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
 import { createWriteStream } from "node:fs";
 import { mkdir, open, rename, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
@@ -48,6 +48,11 @@ function audioExtension(bytes) {
   if (bytes.toString("ascii", 4, 8) === "ftyp") return "m4a";
   if (bytes.toString("ascii", 0, 4) === "OggS") return "ogg";
   if (
+    bytes.toString("ascii", 0, 4) === "FORM" &&
+    ["AIFF", "AIFC"].includes(bytes.toString("ascii", 8, 12))
+  )
+    return "aiff";
+  if (
     bytes.toString("ascii", 0, 4) === "RIFF" &&
     bytes.toString("ascii", 8, 12) === "WAVE"
   )
@@ -57,36 +62,60 @@ function audioExtension(bytes) {
   throw new Error("音源返回的文件无法识别为音频。");
 }
 
-async function verifyAudio(file, expectedDuration) {
+async function fileExtension(file) {
   const handle = await open(file);
-  let extension;
   try {
     const bytes = Buffer.alloc(16);
-    await handle.read(bytes, 0, bytes.length, 0);
-    extension = audioExtension(bytes);
+    const { bytesRead } = await handle.read(bytes, 0, bytes.length, 0);
+    return audioExtension(bytes.subarray(0, bytesRead));
   } finally {
     await handle.close();
   }
-  if (process.platform === "darwin") {
-    const { stdout } = await execFileAsync("/usr/bin/afinfo", [file], {
-      timeout: 10_000,
-      env: { ...process.env, LC_ALL: "C" },
-    }).catch(() => {
-      throw new Error("系统无法读取音频文件，下载可能不完整。");
-    });
-    const duration = Number(
-      stdout.match(/estimated duration:\s*([\d.]+)/i)?.[1],
-    );
-    if (!(duration > 0)) throw new Error("音频文件缺少有效时长。");
-    if (
-      expectedDuration > 0 &&
-      Math.abs(expectedDuration - duration) >
-        Math.max(3, Math.min(10, expectedDuration * 0.025))
-    ) {
-      throw new Error("音源时长与歌单不符，可能为试听片段或其他版本。");
+}
+
+// Shell chooses a property handler using the file extension. Its duration unit is 100 ns.
+const windowsDurationScript = [
+  "$ErrorActionPreference = 'Stop'",
+  "$shell = New-Object -ComObject Shell.Application",
+  "$file = $env:SOUNDFIELD_MEDIA_FILE",
+  "$folder = $shell.NameSpace([IO.Path]::GetDirectoryName($file))",
+  "$item = $folder.ParseName([IO.Path]::GetFileName($file))",
+  "[Console]::Write([uint64]($item.ExtendedProperty('System.Media.Duration')))",
+].join("; ");
+
+export async function readAudioDuration(file) {
+  let duration;
+  try {
+    if (process.platform === "win32") {
+      const powershell = join(
+        process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe",
+      );
+      const { stdout } = await execFileAsync(
+        powershell,
+        ["-NoProfile", "-NonInteractive", "-STA", "-Command", windowsDurationScript],
+        {
+          env: { ...process.env, SOUNDFIELD_MEDIA_FILE: resolve(file) },
+          timeout: 15_000,
+          windowsHide: true,
+        },
+      );
+      duration = Number(stdout.trim()) / 10_000_000;
+    } else if (process.platform === "darwin") {
+      const { stdout } = await execFileAsync("/usr/bin/afinfo", [file], {
+        timeout: 12_000,
+        env: { ...process.env, LC_ALL: "C" },
+      });
+      duration = Number(stdout.match(/estimated duration:\s*([\d.]+)/i)?.[1]);
+    } else {
+      await fileExtension(file);
+      return null;
     }
+  } catch (cause) {
+    throw new Error("系统无法读取音频，请选择可播放的音乐文件。", { cause });
   }
-  return extension;
+  if (!Number.isFinite(duration) || duration <= 0)
+    throw new Error("音频文件缺少有效时长。");
+  return duration;
 }
 
 export async function saveAudio(
@@ -97,7 +126,8 @@ export async function saveAudio(
   { signal, allowedMedia, size, fetchImpl = fetch },
 ) {
   await mkdir(cacheDir, { recursive: true });
-  const temporary = join(cacheDir, "." + randomUUID() + ".part");
+  const key = randomUUID();
+  let temporary = join(cacheDir, "." + key + ".part");
   try {
     const deadline = timeout(120_000, signal);
     const media = await mediaResponse(
@@ -133,10 +163,20 @@ export async function saveAudio(
       (size > 0 && received !== size)
     )
       throw new Error("音源下载不完整，请重试。");
-    const extension = await verifyAudio(temporary, Number(track.duration));
-    const key = createHash("sha256")
-      .update(String(track.id || track.title + "/" + track.artist))
-      .digest("hex");
+    const extension = await fileExtension(temporary);
+    if (process.platform === "win32") {
+      const named = temporary + "." + extension;
+      await rename(temporary, named);
+      temporary = named;
+    }
+    const duration = await readAudioDuration(temporary);
+    const expected = Number(track.duration);
+    if (
+      duration !== null && expected > 0 &&
+      Math.abs(expected - duration) > Math.max(3, Math.min(10, expected * 0.025))
+    )
+      throw new Error("音源时长与歌单不符，可能为试听片段或其他版本。");
+    // Re-caching a track must leave older files still used by other tracks intact.
     const path = join(cacheDir, key + "." + extension);
     await rename(temporary, path);
     return { path, sourceUrl };

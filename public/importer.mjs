@@ -129,7 +129,7 @@ export function createImporter({ refresh, navigate, notify, icon }) {
     } else {
       el('#sfi-title').textContent = isLocal ? '导入本地音频' : '导入歌单';
       el('#sfi-description').textContent = isLocal
-        ? '选择电脑中的音乐文件，添加到本地资料库。每个文件最大 300 MB。'
+        ? '选择文件或把音乐拖入窗口。每个文件最大 300 MB。'
         : '从网易云音乐或 QQ 音乐复制公开歌单的分享链接。';
     }
     el('.sfi-symbol').innerHTML = icon(isLocal ? 'folder' : 'link', 24);
@@ -149,18 +149,16 @@ export function createImporter({ refresh, navigate, notify, icon }) {
     if (active) return;
     linkedTrack = track;
     files.multiple = !track;
-    if (!dialog.open) {
-      setMode(true);
-      dialog.showModal();
-      choose.focus();
-    }
+    setMode(true);
+    if (!dialog.open) dialog.showModal();
+    choose.focus();
     files.click();
   }
 
   function openLocal() { selectFiles(); }
 
   function linkLocal(track) {
-    if (!track?.id || track.status !== 'failed' || dialog.open) return;
+    if (!track?.id || !['failed', 'uncached'].includes(track.status) || dialog.open) return;
     selectFiles(track);
   }
 
@@ -264,6 +262,24 @@ export function createImporter({ refresh, navigate, notify, icon }) {
     }
   });
   form.addEventListener('submit', importLink);
+  // Prevent Edge from navigating away from the player when Explorer drops a file.
+  const fileDrag = event => Array.from(event.dataTransfer?.types || []).includes('Files');
+  const canDrop = () => !active && !dialog.inert && !document.querySelector('dialog[open]:not(#import-dialog)');
+  document.addEventListener('dragover', event => {
+    if (!fileDrag(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = canDrop() ? 'copy' : 'none';
+  });
+  document.addEventListener('drop', event => {
+    if (!fileDrag(event)) return;
+    event.preventDefault();
+    if (!canDrop()) return;
+    const selected = Array.from(event.dataTransfer.files);
+    if (!selected.length) return;
+    if (linkedTrack && selected.length !== 1) { notify('请选择一个音频文件进行关联。'); return; }
+    if (!dialog.open) dialog.showModal();
+    void importFiles(selected);
+  });
   files.addEventListener('change', () => {
     const selected = Array.from(files.files);
     files.value = '';

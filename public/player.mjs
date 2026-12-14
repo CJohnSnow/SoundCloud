@@ -258,6 +258,10 @@ export function createPlayer({ getTrack, getFavorites, onFavorite, onPlayed, onV
   async function play(id, ids) {
     const track = getTrack(id);
     if (!track) return;
+    if (track.source === 'local' && !track.audio) {
+      notify('请在「本地音乐」中为这首歌重新关联音频文件。');
+      return;
+    }
     const token = ++generation;
     const previousId = currentId;
     if (id !== previousId) { recorded = null; scrubbing = false; }
@@ -285,6 +289,15 @@ export function createPlayer({ getTrack, getFavorites, onFavorite, onPlayed, onV
 
   function updateAfterCache() {
     const track = getTrack(currentId);
+    // Release a removed file even if the media element still has buffered audio.
+    if (!track?.audio && audio.hasAttribute('src')) {
+      generation++;
+      waiting = submitting = starting = scrubbing = false;
+      recorded = null;
+      setSource(null);
+      publish();
+      return;
+    }
     if (waiting && !submitting && track?.audio) {
       void startAudio(track, generation);
       return;
@@ -323,11 +336,17 @@ export function createPlayer({ getTrack, getFavorites, onFavorite, onPlayed, onV
       void play(currentId);
       return;
     }
-    let index = order.indexOf(currentId) + direction;
-    if (repeat === 1) index = (index + order.length) % order.length;
-    if (index >= 0 && index < order.length) {
-      void play(order[index]);
-    } else if (direction < 0 && audio.getAttribute('src')) {
+    let index = order.indexOf(currentId);
+    for (let count = 0; count < order.length; count++) {
+      index += direction;
+      if (repeat === 1) index = (index + order.length) % order.length;
+      if (index < 0 || index >= order.length) break;
+      const next = getTrack(order[index]);
+      if (!next || next.status === 'uncached' || (next.source === 'local' && !next.audio)) continue;
+      void play(next.id);
+      return;
+    }
+    if (direction < 0 && audio.getAttribute('src')) {
       audio.currentTime = 0;
     } else {
       publish();

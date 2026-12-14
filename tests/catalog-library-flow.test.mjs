@@ -80,7 +80,8 @@ test("catalog tracks, playlists, lyrics and cached audio survive restart; reimpo
     return result;
   }
   async function ready(id) {
-    for (let n = 0; n < 120; n++) {
+    const deadline = Date.now() + 25_000;
+    while (Date.now() < deadline) {
       const song = await json("/api/track?id=" + id);
       if (song.status === "ready") return song;
       assert.notEqual(song.status, "failed", song.error);
